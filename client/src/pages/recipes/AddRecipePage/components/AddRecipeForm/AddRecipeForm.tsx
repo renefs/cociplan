@@ -27,10 +27,10 @@ import { IconFlame, IconTrash } from "@tabler/icons-react";
 import { useEditor } from "@tiptap/react";
 import ImageDropZone from "components/ImageDropzone/ImageDropZone";
 import { useProducts } from "hooks/products/use-products";
-import { useAddrecipe } from "hooks/recipes/use-recipes";
-import recipeTypes from "pages/recipes/recipe-types";
+import { useAddrecipe, useSides } from "hooks/recipes/use-recipes";
+import { recipeTypes } from "pages/recipes/recipe-types";
 import { IProduct } from "types/products";
-import { DaysOfWeek, MealTemps, MealTypes } from "types/recipes";
+import { DaysOfWeek, IRecipe, MealTemps, MealTypes } from "types/recipes";
 import { getBase64 } from "utils/base_64";
 import { editorExtensions } from "utils/editor";
 
@@ -54,6 +54,7 @@ export default function AddRecipeForm() {
   const { t } = useTranslation();
   const { mutate, isLoading } = useAddrecipe();
   const { data: products, isFetching: productsFetching } = useProducts();
+  const { data: sides, isLoading: sidesLoading } = useSides();
   const navigate = useNavigate();
   const [files, setFiles] = useState<FileWithPath[]>([]);
   const [base64file, setBase64file] = useState<string | null>(null);
@@ -122,11 +123,11 @@ export default function AddRecipeForm() {
     extensions: editorExtensions,
   });
 
-  if (productsFetching) {
+  if (productsFetching || sidesLoading) {
     return <div>{t("Loading...")}</div>;
   }
 
-  const getIngredients = () => {
+  const generateIngredientsFields = () => {
     const productsOptions = products.map((product: IProduct) => ({
       value: product.id.toString(),
       label: product.name,
@@ -163,10 +164,10 @@ export default function AddRecipeForm() {
     return fields;
   };
 
-  const getSides = () => {
-    const productsOptions = products.map((product: IProduct) => ({
-      value: product.id.toString(),
-      label: product.name,
+  const generateSidesFields = () => {
+    const productsOptions = sides.map((side: IRecipe) => ({
+      value: side.id.toString(),
+      label: side.name,
     }));
 
     const fields = form.values.sides.map((item: any, index) => (
@@ -174,17 +175,11 @@ export default function AddRecipeForm() {
         <Select
           withAsterisk
           searchable
-          placeholder={t<string>("Elije el producto")}
+          placeholder={t<string>("Elije el acompañamiento")}
           data={productsOptions}
-          {...form.getInputProps(`sides.${index}.product`)}
+          {...form.getInputProps(`sides.${index}.id`)}
           required
           mt="md"
-        />
-        <TextInput
-          placeholder={t<string>("Quantity")}
-          withAsterisk
-          style={{ flex: 1 }}
-          {...form.getInputProps(`sides.${index}.quantity`)}
         />
 
         <ActionIcon
@@ -360,7 +355,7 @@ export default function AddRecipeForm() {
             {t("Ingredientes")}
           </Text>
 
-          {getIngredients()}
+          {generateIngredientsFields()}
 
           <Group mt="md">
             <Button
@@ -418,9 +413,9 @@ export default function AddRecipeForm() {
           />
 
           <Text fz="lg" mt="md">
-            {t("Acompañamientos")}
+            {t("Sides")}
           </Text>
-          {getSides()}
+          {generateSidesFields()}
           <Group mt="md">
             <Button
               onClick={() =>
@@ -431,7 +426,7 @@ export default function AddRecipeForm() {
                 })
               }
             >
-              {t("Añadir acompañamiento")}
+              {t("Add new side")}
             </Button>
           </Group>
 
